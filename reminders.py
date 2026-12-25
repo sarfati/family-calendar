@@ -46,6 +46,46 @@ def due(data, now, minutes):
                 yield ("%s|%s|%s" % (eid, day, e["time"]), e["title"],
                        " | ".join(p for p in parts if p))
 
+def todo_due(data, now, cfg):
+    """Yields (key, title, message) for task reminders that are due right now.
+    A reminder fires during the 10 minutes after its time."""
+    first_hour, last_hour = cfg.get("todo_hours", [8, 22])
+    grace = timedelta(minutes=10)
+    for tid, t in data.get("todos", {}).items():
+        mode = t.get("remind") or ""
+        if t.get("done") or not mode:
+            continue
+        try:
+            created = datetime.fromtimestamp(t.get("created", 0) / 1000)
+            due_day = date.fromisoformat(t["due"]) if t.get("due") else None
+            due_time = datetime.strptime(t.get("dueTime") or "09:00", "%H:%M").time()
+            slots = []
+            if mode.startswith("due"):
+                if due_day:
+                    slots.append(datetime.combine(due_day, due_time) - timedelta(minutes=int(mode[3:])))
+            else:
+                today = now.date()
+                if today >= created.date() and (not due_day or today <= due_day):
+                    if mode == "daily":
+                        at = datetime.strptime(t.get("at") or "09:00", "%H:%M").time()
+                        slots.append(datetime.combine(today, at))
+                    elif mode.startswith("h"):
+                        for hour in range(first_hour, last_hour + 1, int(mode[1:])):
+                            slots.append(datetime.combine(today, datetime.min.time()) + timedelta(hours=hour))
+                slots = [s for s in slots if s >= created.replace(second=0, microsecond=0)]
+        except (ValueError, KeyError, TypeError):
+            continue
+        for slot in slots:
+            if slot <= now < slot + grace:
+                names = [data["members"][w]["name"] for w in str(t.get("who", "")).split(",")
+                         if w in data["members"]]
+                parts = []
+                if due_day:
+                    parts.append("Due " + due_day.strftime("%a %d %b") + (" " + t["dueTime"] if t.get("dueTime") else ""))
+                parts.append(", ".join(names))
+                yield ("todo|%s|%s" % (tid, slot.isoformat()), "To-do: " + t.get("title", ""),
+                       " | ".join(p for p in parts if p) or "Open task")
+
 def loop(get_data):
     try:
         with open(SENT, encoding="utf-8") as f:
@@ -57,7 +97,8 @@ def loop(get_data):
             if os.path.exists(os.path.join(HERE, "ntfy.json")):
                 cfg = settings()
                 now = datetime.now()
-                for key, title, message in due(get_data(), now, cfg.get("minutes", 15)):
+                data = get_data()
+                for key, title, message in list(due(data, now, cfg.get("minutes", 15))) + list(todo_due(data, now, cfg)):
                     if key not in sent:
                         publish(cfg, title, message)
                         sent[key] = now.date().isoformat()

@@ -10,10 +10,12 @@ DATA = os.path.join(HERE, "calendar-data.json")
 LOCK = threading.Lock()
 
 def load():
-    if not os.path.exists(DATA):
-        return {"events": {}, "members": {}}
-    with open(DATA, encoding="utf-8") as f:
-        return json.load(f)
+    data = {"events": {}, "members": {}}
+    if os.path.exists(DATA):
+        with open(DATA, encoding="utf-8") as f:
+            data.update(json.load(f))
+    data.setdefault("todos", {})
+    return data
 
 class Handler(BaseHTTPRequestHandler):
     def send(self, body, kind="application/json"):

@@ -172,11 +172,34 @@ body{padding:8px}
 #form #title,#form #place{width:96%}
 #personForm input{font-size:16px}
 }
+#todoBox{display:none;position:absolute;left:50%;width:540px;margin-left:-270px;padding:12px 16px;background:#eaf3ff;border-radius:16px;z-index:21;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#todoBox h2{margin:0 0 10px}
+#todoText{width:68%}
+#todoWho{margin:8px 0 4px}
+#todoList{max-height:300px;overflow:auto;-webkit-overflow-scrolling:touch;margin-bottom:8px}
+.todo{background:#fff;border-radius:12px;padding:8px 10px;margin-bottom:6px;overflow:hidden;font-size:17px}
+.todo.done span{text-decoration:line-through;opacity:.5}
+#todoBox .todo button.tick{width:34px;height:34px;border:2px solid #2559d6;border-radius:17px;margin:0 10px 0 0;padding:0;vertical-align:middle;background:#fff}
+#todoBox .todo.done button.tick{background:#2559d6;color:#fff}
+#todoCount{font-weight:bold;color:#d81b72}
+@media (max-width:560px){#todoBox{left:2%;width:96%;margin-left:0}}
+#todoBox input,#todoBox select,#todoBox button{height:36px;font-size:15px;padding:4px 10px;margin:0 6px 6px 0;vertical-align:middle}
+#todoText{width:96%}
+#todoMini{max-width:380px;background:#fff;border-radius:16px;padding:10px;margin-bottom:10px;text-align:center}
+#todoMini strong{display:inline-block;min-width:180px}
+#todoMini table{width:100%;table-layout:fixed;border-collapse:collapse}
+#todoMini th{font-size:13px;padding:4px 0}
+#todoBox #todoMini td button{width:100%;margin:0;padding:0;height:32px;background:#eef5ff;border-radius:8px}
+#todoBox #todoMini td button.on{background:#2559d6;color:#fff}
+.todo small{display:block;margin-left:46px;color:#456}
+.todo.late small{color:#c01f3a;font-weight:bold}
+.tdo{background:rgba(255,255,255,.85);border-left:5px solid #2559d6;border-radius:6px;padding:2px 5px;margin-top:4px;font-size:13px;color:#10275c;cursor:pointer;word-wrap:break-word}
+.tdo:before{content:"";display:inline-block;width:9px;height:9px;border:2px solid #10275c;border-radius:3px;margin-right:5px}
 </style>
 </head>
 <body>
 <div id="first">
-<div id="top"><div id="when"><h1 id="now"></h1><h2 id="month"></h2></div><div id="nav"><button id="prev">&lsaquo; Back</button><button id="today">This week</button><button id="next">Next &rsaquo;</button><button id="sync" aria-label="Sync now" title="Sync now"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5"/><path d="M19 2v6h-6M5 22v-6h6"/></svg></button><button id="new" aria-label="Add event">+</button></div><div id="filter"></div></div>
+<div id="top"><div id="when"><h1 id="now"></h1><h2 id="month"></h2></div><div id="nav"><button id="prev">&lsaquo; Back</button><button id="today">This week</button><button id="next">Next &rsaquo;</button><button id="sync" aria-label="Sync now" title="Sync now"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5"/><path d="M19 2v6h-6M5 22v-6h6"/></svg></button><button id="new" aria-label="Add event">+</button><button id="todoBtn" aria-label="To-do list"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10275c" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 12l4 4l6-8"/></svg><span id="todoCount"></span></button></div><div id="filter"></div></div>
 <div id="legend" style="display:none"></div>
 <div id="picker"></div>
 <div class="card" id="clock"></div><div class="card" id="sky"></div><div class="card" id="next1"></div>
@@ -195,6 +218,14 @@ body{padding:8px}
 <button id="add">Add event</button><button id="cancel">Cancel</button>
 </div>
 <div id="eventBox"></div>
+<div id="todoBox"><h2>To-do</h2>
+<div><input id="todoText" placeholder="Add a task" maxlength="80"></div>
+<div id="todoWho"></div>
+<div><input id="todoDate" type="hidden"><button id="todoPickDate"></button><button id="todoNoDate" aria-label="No due date">&times;</button><input id="todoTime" type="time" aria-label="Due time"></div>
+<div id="todoMini" style="display:none"></div>
+<div><select id="todoRemind" aria-label="Reminder"><option value="">No reminder</option><option value="due0">Remind at due time</option><option value="due15">15 min before due</option><option value="due60">1 hour before due</option><option value="daily">Remind daily at&hellip;</option><option value="h1">Remind every hour</option><option value="h2">Remind every 2 hours</option><option value="h3">Remind every 3 hours</option><option value="h4">Remind every 4 hours</option></select><input id="todoAt" type="time" style="display:none" aria-label="Daily reminder time"><button id="todoAdd">Add task</button></div>
+<div id="todoList"></div>
+<button id="todoClear">Clear done</button><button id="todoClose">Close</button></div>
 <div id="personForm"><h2>New family member</h2><input id="name" placeholder="Name" maxlength="20"><button id="addPerson">Add person</button><button id="closePerson">Cancel</button></div>
 <p id="note">Connecting&hellip;</p>
 
@@ -330,6 +361,7 @@ function render(){
   if(!ids.length)$('list').appendChild(el('p','','Nothing planned.'));
   whoButtons();
   dateLabel();
+  todoBadge();drawTodos();
   fit();
 }
 var SWATCHES=['#d6293e','#e0457b','#ffb6d5','#c85a00','#8a6d00','#1f8a4c','#0b7f99','#2b62d0','#4a3fbf','#8a3fc0','#7a4a2b','#2b1d52','#ff8c00'];
@@ -381,6 +413,12 @@ function cell(d){
     t.onclick=function(ev){ev.stopPropagation();sel=k;render();showEvent(id)};
     t.style.background=color(e.who);t.style.color=ink(color(e.who));if(people(e.who).length>1){t.style.background='transparent';t.style.color='#10275c';t.style.border='2px solid #10275c'}box.appendChild(t);dots(id,t);
     if(e.location)t.appendChild(el('div','loc','\ud83d\udccd '+e.location));
+  });
+  Object.keys(todos()).filter(function(id){var t=todos()[id];return !t.done&&t.due===k&&visibleTo(t)}).forEach(function(id){
+    var t=todos()[id],row=el('div','tdo',(t.dueTime?t.dueTime+' ':'')+t.title);
+    row.style.borderLeftColor=color(t.who);
+    row.onclick=function(ev){ev.stopPropagation();openTodos()};
+    box.appendChild(row);
   });
   box.onclick=function(){sel=k;if(!editing)$('date').value='';render()};
   return box;
@@ -444,6 +482,109 @@ function showEvent(id){
   $('shade').style.display=box.style.display='block';
   box.style.top=(window.pageYOffset+24)+'px';
 }
+var todoPicked={};
+function todos(){return data.todos||{}}
+function dueAt(t){
+  if(!t.due)return null;
+  var d=date(t.due),p=(t.dueTime||'23:59').split(':');
+  return new Date(d.getFullYear(),d.getMonth(),d.getDate(),+p[0],+p[1]);
+}
+function visibleTo(t){var p=people(t.who);return !(only&&p.length&&p.indexOf(only)<0)}
+function todoItems(){
+  var all=todos();
+  return Object.keys(all).filter(function(id){return visibleTo(all[id])}).sort(function(a,b){
+    var x=all[a],y=all[b],dx=dueAt(x),dy=dueAt(y);
+    return (x.done?1:0)-(y.done?1:0)||(dx&&dy?dx-dy:dx?-1:dy?1:0)||(x.created||0)-(y.created||0);
+  });
+}
+function todoBadge(){
+  var open=todoItems().filter(function(id){return !todos()[id].done}).length;
+  $('todoCount').textContent=open?' '+open:'';
+}
+function remindText(t){
+  var m=t.remind||'';
+  if(m==='due0')return 'at due time';
+  if(m==='due15')return '15 min before';
+  if(m==='due60')return '1 h before';
+  if(m==='daily')return 'daily '+(t.at||'09:00');
+  if(m.charAt(0)==='h')return 'every '+(m==='h1'?'':m.slice(1)+' ')+'h';
+  return '';
+}
+function todoLabel(){
+  var d=$('todoDate').value;
+  $('todoPickDate').textContent='Due: '+(d?DAYS[date(d).getDay()].slice(0,3)+', '+short(date(d)):'no date')+' \u25be';
+  $('todoTime').style.display=d?'':'none';
+}
+function resetTodoForm(){
+  $('todoText').value='';$('todoDate').value='';$('todoTime').value='';
+  $('todoRemind').value='';$('todoAt').value='';$('todoAt').style.display='none';
+  $('todoMini').style.display='none';todoPicked={};todoLabel();
+}
+function drawTodos(){
+  var box=$('todoWho'),list=$('todoList');
+  if($('todoBox').style.display!=='block')return;
+  box.innerHTML='';
+  Object.keys(data.members).filter(function(id){return !data.members[id].external}).forEach(function(id){
+    var b=el('button','',(todoPicked[id]?'\u2713 ':'')+data.members[id].name);
+    b.style.border='3px solid '+color(id);
+    if(todoPicked[id]){b.style.background=color(id);b.style.color=ink(color(id))}
+    b.onclick=function(){todoPicked[id]=!todoPicked[id];drawTodos()};
+    box.appendChild(b);
+  });
+  list.innerHTML='';
+  var now=new Date();
+  todoItems().forEach(function(id){
+    var t=todos()[id],due=dueAt(t),late=!t.done&&due&&due<now;
+    var row=el('div','todo'+(t.done?' done':'')+(late?' late':'')),tick=el('button','tick',t.done?'\u2713':''),x=el('button','','\u00d7');
+    var names=people(t.who).map(function(m){return data.members[m].name}).join(', ');
+    var info=[];
+    if(t.due)info.push((late?'overdue ':'due ')+short(date(t.due))+(t.dueTime?' '+t.dueTime:''));
+    if(t.remind)info.push('\u23f0 '+remindText(t));
+    if(names)info.push(names);
+    tick.onclick=function(){
+      var v={},k;for(k in t)v[k]=t[k];v.done=!t.done;
+      send({op:'add',col:'todos',id:id,value:v});
+    };
+    x.onclick=function(){send({op:'del',col:'todos',id:id})};
+    x.style.cssFloat='right';
+    row.appendChild(x);row.appendChild(tick);
+    var text=el('span','',t.title);
+    row.appendChild(text);
+    if(info.length)row.appendChild(el('small','',info.join('  \u00b7  ')));
+    list.appendChild(row);
+  });
+  if(!list.firstChild)list.appendChild(el('p','','Nothing to do.'));
+}
+function openTodos(){
+  closeEvent();
+  $('shade').style.height=document.documentElement.scrollHeight+'px';
+  $('shade').style.display=$('todoBox').style.display='block';
+  $('todoBox').style.top=(window.pageYOffset+24)+'px';
+  todoLabel();drawTodos();
+}
+$('todoBtn').onclick=openTodos;
+function closeTodos(){$('todoBox').style.display=$('shade').style.display='none';document.activeElement.blur()}
+$('todoClose').onclick=closeTodos;
+$('todoPickDate').onclick=function(){
+  if($('todoMini').style.display==='none')mini(date($('todoDate').value||key(new Date())),TODO);
+  else $('todoMini').style.display='none';
+};
+$('todoNoDate').onclick=function(){$('todoDate').value='';$('todoTime').value='';$('todoMini').style.display='none';todoLabel()};
+$('todoRemind').onchange=function(){$('todoAt').style.display=$('todoRemind').value==='daily'?'':'none'};
+$('todoAdd').onclick=function(){
+  var title=$('todoText').value.trim(),due=$('todoDate').value,mode=$('todoRemind').value;
+  if(!title)return $('todoText').focus();
+  if(mode.indexOf('due')===0&&!due)return alert('Choose a due date for this reminder.');
+  var who=Object.keys(todoPicked).filter(function(m){return todoPicked[m]&&data.members[m]}).join(',');
+  send({op:'add',col:'todos',id:newId(),value:{title:title,who:who,done:false,created:new Date().getTime(),
+    due:due,dueTime:due?$('todoTime').value:'',remind:mode,at:mode==='daily'?($('todoAt').value||'09:00'):''}},
+    function(){resetTodoForm();drawTodos()});
+};
+$('todoClear').onclick=function(){
+  var done=todoItems().filter(function(id){return todos()[id].done});
+  function next(){if(done.length)send({op:'del',col:'todos',id:done.shift()},next)}
+  next();
+};
 function closeEvent(){$('eventBox').style.display=$('shade').style.display='none'}
 function skipDay(id,day,done){
   var e=data.events[id],value={},k;
@@ -477,10 +618,13 @@ function dateLabel(){
   var d=date($('date').value||sel);
   $('pickDate').textContent='Date: '+DAYS[d.getDay()].slice(0,3)+', '+short(d)+', '+d.getFullYear()+' \u25be';
 }
-function mini(month){
-  var box=$('mini'),y=month.getFullYear(),m=month.getMonth(),table=el('table'),row,i;
+var MAIN={box:'mini',input:'date',after:function(){dateLabel()},fallback:function(){return sel}};
+var TODO={box:'todoMini',input:'todoDate',after:function(){todoLabel()},fallback:function(){return key(new Date())}};
+function mini(month,cfg){
+  cfg=cfg||MAIN;
+  var box=$(cfg.box),y=month.getFullYear(),m=month.getMonth(),table=el('table'),row,i;
   box.innerHTML='';box.style.display='';
-  function nav(text,n){var b=el('button','',text);b.onclick=function(){mini(new Date(y,m+n,1))};return b}
+  function nav(text,n){var b=el('button','',text);b.onclick=function(){mini(new Date(y,m+n,1),cfg)};return b}
   box.appendChild(nav('\u2039',-1));
   box.appendChild(el('strong','',MONTHS[m]+' '+y));
   box.appendChild(nav('\u203a',1));
@@ -488,15 +632,15 @@ function mini(month){
   var start=1-new Date(y,m,1).getDay(),total=new Date(y,m+1,0).getDate();
   for(i=start;i<=total;i++){
     if((i-start)%7===0){row=el('tr');table.appendChild(row)}
-    row.appendChild(dayButton(y,m,i,total));
+    row.appendChild(dayButton(y,m,i,total,cfg));
   }
   box.appendChild(table);
 }
-function dayButton(y,m,i,total){
+function dayButton(y,m,i,total,cfg){
   var td=el('td');
   if(i<1||i>total)return td;
-  var k=key(new Date(y,m,i)),b=el('button',k===($('date').value||sel)?'on':'',i);
-  b.onclick=function(){$('date').value=k;$('mini').style.display='none';dateLabel()};
+  var k=key(new Date(y,m,i)),b=el('button',k===($(cfg.input).value||cfg.fallback())?'on':'',i);
+  b.onclick=function(){$(cfg.input).value=k;$(cfg.box).style.display='none';cfg.after()};
   td.appendChild(b);
   return td;
 }

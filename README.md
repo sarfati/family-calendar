@@ -5,7 +5,7 @@ Python server (standard library only, plus two packages for calendar import) and
 
 Features: week view, family members with colors, filter by person, events with time, length,
 location, several people and weekly/yearly repeats, edit or delete a single occurrence,
-Google/Outlook import (read-only, via secret iCal links), Ramat HaSharon weather (daily + hourly,
+a shared to-do list, Google/Outlook import (read-only, via secret iCal links), Ramat HaSharon weather (daily + hourly,
 from Open-Meteo), and ntfy reminders 15 minutes before events.
 
 ## Run

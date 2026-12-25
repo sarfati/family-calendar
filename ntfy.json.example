@@ -2,5 +2,6 @@
   "url": "http://localhost:80",
   "topic": "family-calendar",
   "token": "",
-  "minutes": 15
+  "minutes": 15,
+  "todo_hours": [8, 22]
 }
