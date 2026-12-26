@@ -195,14 +195,35 @@ body{padding:8px}
 .todo.late small{color:#c01f3a;font-weight:bold}
 .tdo{background:rgba(255,255,255,.85);border-left:5px solid #2559d6;border-radius:6px;padding:2px 5px;margin-top:4px;font-size:13px;color:#10275c;cursor:pointer;word-wrap:break-word}
 .tdo:before{content:"";display:inline-block;width:9px;height:9px;border:2px solid #10275c;border-radius:3px;margin-right:5px}
+html,body{overflow-x:hidden}
+#grid{-webkit-backface-visibility:hidden}
+/* icon bar and avatars */
+#top button.ic{width:42px;padding:0;text-align:center}
+#top button.ic svg{vertical-align:middle}
+#top button.av{min-width:42px;height:42px;padding:0 8px;border-radius:21px;border:3px solid #40e0d0;font-weight:bold;font-size:13px;background:rgba(255,255,255,.75)}
+#top button.av.plus{border:2px dashed #2559d6;font-size:20px}
+/* today and the current time */
+#grid .day.today{border:4px solid #2559d6;background:#fff;padding:3px}
+#grid .day.today b{font-size:16px}
+.nowline{height:3px;background:#d6293e;margin:8px 0;position:relative;border-radius:2px}
+.nowline:after{content:attr(data-t);position:absolute;right:0;top:-10px;background:#d6293e;color:#fff;font-size:11px;font-weight:bold;padding:0 5px;border-radius:5px}
+.day{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#bday{min-width:200px}
+#bday b,#bday small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bday b{font-size:20px}
+#next1{min-width:260px}
+#personForm select,.bd select{height:36px;font-size:15px;margin:0 6px 6px 0}
+.bd{margin:8px 0}
+#short{width:200px}
+.bd input{height:36px;font-size:15px;margin:0 6px 6px 0;width:160px}
 </style>
 </head>
 <body>
 <div id="first">
-<div id="top"><div id="when"><h1 id="now"></h1><h2 id="month"></h2></div><div id="nav"><button id="prev">&lsaquo; Back</button><button id="today">This week</button><button id="next">Next &rsaquo;</button><button id="sync" aria-label="Sync now" title="Sync now"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5"/><path d="M19 2v6h-6M5 22v-6h6"/></svg></button><button id="new" aria-label="Add event">+</button><button id="todoBtn" aria-label="To-do list"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10275c" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 12l4 4l6-8"/></svg><span id="todoCount"></span></button></div><div id="filter"></div></div>
+<div id="top"><div id="when"><h1 id="now"></h1><h2 id="month"></h2></div><div id="nav"><button id="prev" class="ic" aria-label="Previous week"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10275c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l-7 7l7 7"/></svg></button><button id="today" class="ic" aria-label="This week"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10275c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button><button id="next" class="ic" aria-label="Next week"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10275c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5l7 7l-7 7"/></svg></button><button id="sync" aria-label="Sync now" title="Sync now"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5"/><path d="M19 2v6h-6M5 22v-6h6"/></svg></button><button id="new" class="ic" aria-label="Add event"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10275c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><button id="todoBtn" class="ic" aria-label="To-do list"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10275c" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 12l4 4l6-8"/></svg><span id="todoCount"></span></button></div><div id="filter"></div></div>
 <div id="legend" style="display:none"></div>
 <div id="picker"></div>
-<div class="card" id="clock"></div><div class="card" id="sky"></div><div class="card" id="next1"></div>
+<div class="card" id="clock"></div><div class="card" id="sky"></div><div class="card" id="next1"></div><div class="card" id="bday" style="display:none"></div>
 <div id="grid"></div>
 <div id="hours"></div>
 </div>
@@ -212,7 +233,8 @@ body{padding:8px}
 <div id="form">
 <h2 id="formTitle">New event</h2>
 <div><input id="title" placeholder="What&rsquo;s happening?" maxlength="80"><input id="place" placeholder="Location (optional)" maxlength="120"></div>
-<div><input id="date" type="hidden"><button id="pickDate"></button><input id="time" type="time"><select id="len"><option value="0">Length</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option><option value="180">3 hours</option><option value="240">4 hours</option><option value="480">8 hours</option></select><select id="repeat"><option value="">Once</option><option value="w">Every week</option><option value="y">Every year</option></select></div>
+<div><input id="date" type="hidden"><button id="pickDate"></button><input id="time" type="time"><select id="len"><option value="0">Length</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option><option value="180">3 hours</option><option value="240">4 hours</option><option value="480">8 hours</option></select><select id="repeat"><option value="">Once</option><option value="w">Every week</option><option value="y">Every year (birthday)</option></select></div>
+<div id="untilRow" style="display:none"><input id="until" type="hidden"><button id="pickUntil"></button><button id="noUntil" aria-label="No end date">&times;</button></div>
 <div id="mini" style="display:none"></div>
 <div id="who"></div>
 <button id="add">Add event</button><button id="cancel">Cancel</button>
@@ -226,7 +248,7 @@ body{padding:8px}
 <div><select id="todoRemind" aria-label="Reminder"><option value="">No reminder</option><option value="due0">Remind at due time</option><option value="due15">15 min before due</option><option value="due60">1 hour before due</option><option value="daily">Remind daily at&hellip;</option><option value="h1">Remind every hour</option><option value="h2">Remind every 2 hours</option><option value="h3">Remind every 3 hours</option><option value="h4">Remind every 4 hours</option></select><input id="todoAt" type="time" style="display:none" aria-label="Daily reminder time"><button id="todoAdd">Add task</button></div>
 <div id="todoList"></div>
 <button id="todoClear">Clear done</button><button id="todoClose">Close</button></div>
-<div id="personForm"><h2>New family member</h2><input id="name" placeholder="Name" maxlength="20"><button id="addPerson">Add person</button><button id="closePerson">Cancel</button></div>
+<div id="personForm"><h2>New family member</h2><input id="name" placeholder="Name" maxlength="20"><input id="short" placeholder="Short name (optional)" maxlength="10"><div>Birthday (optional): <select id="bdMonth" aria-label="Birthday month"></select><select id="bdDay" aria-label="Birthday day"></select></div><button id="addPerson">Add person</button><button id="closePerson">Cancel</button></div>
 <p id="note">Connecting&hellip;</p>
 
 <script>
@@ -291,17 +313,21 @@ function dots(id,parent){
   parent.appendChild(row);
 }
 var only='',editPeople=false;
+function shortName(id){return data.members[id].short||data.members[id].name}
 function filterButtons(){
   var box=$('filter');
   box.innerHTML='';
-    [''].concat(Object.keys(data.members)).forEach(function(id){
-    var b=el('button','',(only===id?'\u2713 ':'')+(id?data.members[id].name:'All'));
-    b.style.border='3px solid '+(id?color(id):'#40e0d0');
-    if(only===id){b.style.background=id?color(id):'#40e0d0';b.style.color=id?ink(color(id)):'#10275c'}
+  [''].concat(Object.keys(data.members)).forEach(function(id){
+    var c=id?color(id):'#40e0d0',b=el('button','av',id?shortName(id):'All');
+    b.style.borderColor=c;
+    b.setAttribute('aria-label',id?data.members[id].name:'Everyone');
+    b.title=id?data.members[id].name:'Everyone';
+    b.setAttribute('aria-pressed',only===id?'true':'false');
+    if(only===id){b.style.background=c;b.style.color=id?ink(c):'#10275c'}
     b.onclick=function(){only=id;render();hero()};
     box.appendChild(b);
   });
-  var plus=el('button','plus','+');
+  var plus=el('button','av plus','+');
   plus.setAttribute('aria-label','Add family member');
   plus.onclick=function(){
     $('shade').style.height=document.documentElement.scrollHeight+'px';
@@ -309,7 +335,7 @@ function filterButtons(){
     $('personForm').style.top=(window.pageYOffset+24)+'px';
   };
   box.appendChild(plus);
-  var t=el('button','',editPeople?'Done':'\u270e');
+  var t=el('button','av',editPeople?'Done':'\u270e');
   t.onclick=function(){
     editPeople=!editPeople;
     $('legend').style.display=editPeople?'':'none';
@@ -325,6 +351,7 @@ function on(k){
     var e=data.events[id],s=date(e.date),p=people(e.who);
     if(only&&p.length&&p.indexOf(only)<0)return false;
     if(e.repeat&&String(e.skip||'').split(',').indexOf(k)>=0)return false;
+    if(e.repeat==='w'&&e.until&&k>e.until)return false;
     if(e.date===k)return true;
     if(k<e.date)return false;
     if(e.repeat==='w')return s.getDay()===d.getDay();
@@ -373,7 +400,7 @@ function pick(id){
     var b=el('button','swatch');b.style.background=c;b.setAttribute('aria-label','Color '+c);
     b.onclick=function(){
       var m=data.members[id];
-      send({op:'add',col:'members',id:m.external?'cal:'+m.name:id,value:{name:m.name,color:c,external:!!m.external,owner:m.owner}},function(){p.innerHTML=''});
+      send({op:'add',col:'members',id:m.external?'cal:'+m.name:id,value:{name:m.name,short:m.short,color:c,external:!!m.external,owner:m.owner}},function(){p.innerHTML=''});
     };
     p.appendChild(b);
   });
@@ -390,6 +417,28 @@ function pick(id){
   (me.calendars||[]).forEach(function(cal){
     var b=el('button','','Unassign calendar: '+cal.name);b.onclick=function(){assign(cal,'')};p.appendChild(b);
   });
+  if(!me.external){
+    var old=birthdayOf(id),dt=old?date(old.ev.date):null,row=el('div','bd');
+    row.appendChild(el('span','','Birthday: '));
+    var bm=el('select'),bd=el('select'),save=el('button','','Save birthday');
+    fillBirthday(bm,bd,dt?dt.getMonth()+1:'',dt?dt.getDate():'');
+    save.onclick=function(){
+      if(!bm.value||!bd.value)return alert('Choose a month and a day.');
+      saveBirthday(id,bm.value,bd.value,function(){p.innerHTML=''});
+    };
+    row.appendChild(bm);row.appendChild(bd);row.appendChild(save);
+    p.appendChild(row);
+  }
+  if(!me.external){
+    var nick=el('div','bd'),box=el('input'),keep=el('button','','Save short name');
+    nick.appendChild(el('span','','Short name: '));
+    box.maxLength=10;box.value=me.short||'';box.placeholder=me.name;
+    keep.onclick=function(){
+      var m=data.members[id];
+      send({op:'add',col:'members',id:id,value:{name:m.name,short:box.value.trim(),color:m.color}},function(){p.innerHTML=''});
+    };
+    nick.appendChild(box);nick.appendChild(keep);p.appendChild(nick);
+  }
   var del=el('button','','Remove person');
   del.onclick=function(){
     if(confirm('Remove '+data.members[id].name+'? Their events stay, shown in grey.'))
@@ -399,6 +448,34 @@ function pick(id){
   var x=el('button','','Cancel');x.onclick=function(){p.innerHTML=''};p.appendChild(x);
   fit();
 }
+var held=false;
+function longPress(box,k){
+  var timer=null,x0=0,y0=0;
+  function stop(){clearTimeout(timer);timer=null}
+  function start(x,y,target){
+    var n=target;
+    while(n&&n!==box){if(/(^| )(ev|tdo)( |$)/.test(n.className))return;n=n.parentNode}
+    x0=x;y0=y;stop();
+    timer=setTimeout(function(){
+      timer=null;held=true;sel=k;
+      stopEdit();$('date').value=k;dateLabel();openForm('New event');
+      setTimeout(function(){held=false},600);
+    },550);
+  }
+  box.addEventListener('touchstart',function(e){
+    if(e.touches.length!==1)return stop();
+    start(e.touches[0].clientX,e.touches[0].clientY,e.target);
+  },false);
+  box.addEventListener('touchmove',function(e){
+    var t=e.touches[0];
+    if(timer&&(Math.abs(t.clientX-x0)>10||Math.abs(t.clientY-y0)>10))stop();
+  },false);
+  box.addEventListener('touchend',stop,false);
+  box.addEventListener('touchcancel',stop,false);
+  box.addEventListener('mousedown',function(e){start(e.clientX,e.clientY,e.target)},false);
+  box.addEventListener('mouseup',stop,false);
+  box.addEventListener('mouseleave',stop,false);
+}
 function cell(d){
   var k=key(d),box=el('div','day'+(k<key(new Date())?' past':'')+(k===key(new Date())?' today':'')+(k===sel?' sel':''));
   box.appendChild(el('b','',DAYS[d.getDay()]+' '+d.getDate()));
@@ -406,21 +483,28 @@ function cell(d){
   if(w){
     var wx=el('div','wx',' '+temps(w));wx.insertBefore(icon(w.code,20),wx.firstChild);box.appendChild(wx);
   }
+  var nowT=two(new Date().getHours())+':'+two(new Date().getMinutes()),lineDone=k!==key(new Date());
+  function nowLine(){
+    var l=el('div','nowline');l.setAttribute('data-t',nowT);box.appendChild(l);lineDone=true;
+  }
   on(k).forEach(function(id){
     var e=data.events[id],t=el('div','ev');
+    if(!lineDone&&e.time&&e.time>nowT)nowLine();
     if(e.time)t.appendChild(el('div','at',range(e)));
     t.appendChild(el('div','',e.title));
     t.onclick=function(ev){ev.stopPropagation();sel=k;render();showEvent(id)};
     t.style.background=color(e.who);t.style.color=ink(color(e.who));if(people(e.who).length>1){t.style.background='transparent';t.style.color='#10275c';t.style.border='2px solid #10275c'}box.appendChild(t);dots(id,t);
     if(e.location)t.appendChild(el('div','loc','\ud83d\udccd '+e.location));
   });
+  if(!lineDone)nowLine();
   Object.keys(todos()).filter(function(id){var t=todos()[id];return !t.done&&t.due===k&&visibleTo(t)}).forEach(function(id){
     var t=todos()[id],row=el('div','tdo',(t.dueTime?t.dueTime+' ':'')+t.title);
     row.style.borderLeftColor=color(t.who);
     row.onclick=function(ev){ev.stopPropagation();openTodos()};
     box.appendChild(row);
   });
-  box.onclick=function(){sel=k;if(!editing)$('date').value='';render()};
+  box.onclick=function(){if(held){held=false;return}sel=k;if(!editing)$('date').value='';render()};
+  longPress(box,k);
   return box;
 }
 function item(id){
@@ -451,7 +535,7 @@ function item(id){
   }
   box.appendChild(el('div','',(e.time?range(e)+'  ':'')+e.title));
   if(e.location)box.appendChild(el('div','','\ud83d\udccd '+e.location));
-  box.appendChild(el('small','',who+(e.time&&e.len?' \u00b7 '+howLong(+e.len):'')));
+  box.appendChild(el('small','',who+(e.time&&e.len?' \u00b7 '+howLong(+e.len):'')+(e.repeat==='w'?' \u00b7 weekly'+(e.until?' until '+short(date(e.until)):''):'')));
   return box;
 }
 function send(body,done){
@@ -600,7 +684,7 @@ function startEdit(id,day){
   editing=id;occurrence=day||null;picked={};
   people(e.who).forEach(function(m){picked[m]=true});
   $('title').value=e.title;$('place').value=e.location||'';$('time').value=e.time;
-  $('len').value=String(e.len||0);$('repeat').value=day?'':e.repeat;$('repeat').disabled=!!day;$('date').value=day||e.date;
+  $('len').value=String(e.len||0);$('repeat').value=day?'':e.repeat;$('repeat').disabled=!!day;$('until').value=day?'':e.until||'';$('date').value=day||e.date;
   dateLabel();
   $('add').textContent=day?'Save this one':'Save changes';
   whoButtons();openForm(day?'Edit this occurrence':'Edit event');
@@ -609,12 +693,25 @@ function stopEdit(){
   editing=null;occurrence=null;picked={};$('repeat').disabled=false;
   $('title').value='';$('place').value='';$('time').value='';$('len').value='0';$('repeat').value='';
   $('shade').style.display=$('form').style.display='none';document.activeElement.blur();
-  $('date').value='';$('mini').style.display='none';dateLabel();
+  $('date').value='';$('until').value='';$('mini').style.display='none';dateLabel();
   $('add').textContent='Add event';
   whoButtons();
 }
 $('cancel').onclick=stopEdit;
+var UNTIL={box:'mini',input:'until',after:function(){dateLabel()},fallback:function(){return $('date').value||sel}};
+function untilRow(){
+  var u=$('until').value;
+  $('untilRow').style.display=$('repeat').value==='w'?'':'none';
+  $('pickUntil').textContent='Ends: '+(u?short(date(u))+', '+date(u).getFullYear():'never')+' \u25be';
+}
+$('repeat').onchange=function(){$('mini').style.display='none';untilRow()};
+$('pickUntil').onclick=function(){
+  if($('mini').style.display==='none')mini(date($('until').value||$('date').value||sel),UNTIL);
+  else $('mini').style.display='none';
+};
+$('noUntil').onclick=function(){$('until').value='';$('mini').style.display='none';untilRow()};
 function dateLabel(){
+  untilRow();
   var d=date($('date').value||sel);
   $('pickDate').textContent='Date: '+DAYS[d.getDay()].slice(0,3)+', '+short(d)+', '+d.getFullYear()+' \u25be';
 }
@@ -655,7 +752,7 @@ function openForm(heading){
   $('form').style.top=(window.pageYOffset+24)+'px';
 }
 function closePerson(){
-  $('name').value='';
+  $('name').value='';$('short').value='';
   $('shade').style.display=$('personForm').style.display='none';
   document.activeElement.blur();
 }
@@ -667,6 +764,10 @@ $('add').onclick=function(){
   if(!title)return $('title').focus();
   var day=$('date').value||sel;
   var value={title:title,date:day,time:$('time').value,len:+$('len').value,location:$('place').value.trim(),who:chosen(),repeat:$('repeat').value};
+  if(value.repeat==='w'&&$('until').value){
+    if($('until').value<day)return alert('The end date is before the event starts.');
+    value.until=$('until').value;
+  }
   var series=editing,old=occurrence;
   if(series&&!old&&value.repeat&&data.events[series]&&data.events[series].skip)value.skip=data.events[series].skip;
   function finish(){sel=day;view=date(day);stopEdit();render()}
@@ -674,11 +775,39 @@ $('add').onclick=function(){
   send({op:'add',col:'events',id:series&&!old?series:newId(),value:value},
     function(){if(old)skipDay(series,old,finish);else finish()});
 };
+function fillBirthday(month,day,m,d){
+  month.innerHTML='';day.innerHTML='';
+  month.appendChild(new Option('Month',''));day.appendChild(new Option('Day',''));
+  MONTHS.forEach(function(n,i){month.appendChild(new Option(n,i+1))});
+  for(var i=1;i<=31;i++)day.appendChild(new Option(i,i));
+  if(m)month.value=m;if(d)day.value=d;
+}
+function birthdayOf(id){
+  var found=null;
+  Object.keys(data.events).forEach(function(e){
+    var ev=data.events[e];
+    if(ev.repeat==='y'&&ev.who===id&&/birthday/i.test(ev.title))found={id:e,ev:ev};
+  });
+  return found;
+}
+function saveBirthday(id,month,day,done){
+  var name=data.members[id]?data.members[id].name:'';
+  var old=birthdayOf(id),m=+month,d=+day;
+  if(!m||!d)return done&&done();
+  var dt=new Date(new Date().getFullYear(),m-1,d);
+  if(dt.getMonth()!==m-1)return alert('That date does not exist.');
+  send({op:'add',col:'events',id:old?old.id:newId(),value:{title:name+"'s birthday",date:key(dt),time:'',len:0,location:'',who:id,repeat:'y'}},done);
+}
+fillBirthday($('bdMonth'),$('bdDay'));
 $('addPerson').onclick=function(){
   var name=$('name').value.trim();
   if(!name)return $('name').focus();
-  send({op:'add',col:'members',id:newId(),value:{name:name,color:COLORS[Object.keys(data.members).filter(function(i){return !data.members[i].external}).length%COLORS.length]}},
-    function(){closePerson()});
+  var mid=newId(),short=$('short').value.trim(),month=$('bdMonth').value,day=$('bdDay').value;
+  if(month&&!day||day&&!month)return alert('Choose both the month and the day, or neither.');
+  send({op:'add',col:'members',id:mid,value:{name:name,short:short,color:COLORS[Object.keys(data.members).filter(function(i){return !data.members[i].external}).length%COLORS.length]}},
+    function(){
+      saveBirthday(mid,month,day,function(){fillBirthday($('bdMonth'),$('bdDay'));closePerson()});
+    });
 };
 function move(n){view=date(sel);view.setDate(view.getDate()+7*n);sel=key(view);render()}
 $('sync').onclick=function(){
@@ -717,11 +846,65 @@ function hero(){
   if(w)line.insertBefore(icon(w.code,28),line.firstChild);
   $('sky').appendChild(line);
   if(w&&w.rain!==null)$('sky').appendChild(el('small','','Rain '+w.rain+'%'));
+  var party=null,k;
+  for(k=0;k<=60&&!party;k++){
+    var ids=on(key(new Date(d.getFullYear(),d.getMonth(),d.getDate()+k))).filter(function(id){
+      var e=data.events[id];
+      return e.repeat==='y'||/birthday|\u05d9\u05d5\u05dd \u05d4\u05d5\u05dc\u05d3\u05ea/i.test(e.title);
+    });
+    if(ids.length)party={title:data.events[ids[0]].title,days:k-0};
+  }
+  $('bday').style.display=party?'':'none';
+  if(party){
+    $('bday').innerHTML='';
+    $('bday').appendChild(el('small','','Coming up'));
+    $('bday').appendChild(el('b','',party.title));
+    $('bday').appendChild(el('small','',party.days===0?'Today':party.days===1?'Tomorrow':'In '+party.days+' days'));
+  }
   $('next1').innerHTML='';
   $('next1').appendChild(el('small','','Up next'));
   $('next1').appendChild(el('b','',found?found.e.title:'Nothing planned'));
   if(found)$('next1').appendChild(el('small','',found.when));
 }
+// swipe the week left or right to change weeks
+(function(){
+  var g=$('grid'),x0=0,y0=0,dx=0,mode='';
+  function spot(e){var t=e.touches[0]||e.changedTouches[0];return t}
+  function slide(px,ms){
+    g.style.webkitTransition=g.style.transition=ms?'-webkit-transform '+ms+'ms ease-out, transform '+ms+'ms ease-out':'none';
+    g.style.webkitTransform=g.style.transform='translate3d('+px+'px,0,0)';
+  }
+  g.addEventListener('touchstart',function(e){
+    if(e.touches.length!==1){mode='';return}
+    x0=spot(e).clientX;y0=spot(e).clientY;dx=0;mode='?';
+  },false);
+  g.addEventListener('touchmove',function(e){
+    if(!mode)return;
+    var mx=spot(e).clientX-x0,my=spot(e).clientY-y0;
+    if(mode==='?'){
+      if(Math.abs(mx)<10&&Math.abs(my)<10)return;
+      mode=Math.abs(mx)>Math.abs(my)*1.5?'h':'';
+    }
+    if(mode!=='h')return;
+    e.preventDefault();
+    dx=mx;slide(dx*0.7,0);
+  },false);
+  g.addEventListener('touchend',function(){
+    if(mode!=='h'){mode='';return}
+    mode='';
+    var w=g.offsetWidth||window.innerWidth;
+    if(Math.abs(dx)<70){slide(0,150);return}
+    var dir=dx<0?1:-1;           // swipe left: next week
+    slide(-dir*w,140);
+    setTimeout(function(){
+      move(dir);
+      slide(dir*w,0);
+      void g.offsetWidth;        // apply the jump before sliding back in
+      slide(0,160);
+    },150);
+  },false);
+  g.addEventListener('touchcancel',function(){mode='';slide(0,150)},false);
+})();
 function fit(){
   if(window.innerWidth<=600){
     var all=$('grid').children,n,now=$('hours').querySelector('.cur');
@@ -738,6 +921,11 @@ function fit(){
 }
 window.onresize=window.onorientationchange=fit;
 fit();render();hero();setInterval(hero,5000);send();
+var drawn=new Date().getMinutes();
+setInterval(function(){
+  var m=new Date().getMinutes();
+  if(m!==drawn&&$('shade').style.display!=='block'){drawn=m;render()}
+},10000);
 setInterval(function(){send()},15000);
 </script>
 </body>

@@ -24,6 +24,8 @@ def happens(e, day):
     repeat = e.get("repeat")
     if repeat and day.isoformat() in str(e.get("skip", "")).split(","):
         return False
+    if repeat == "w" and e.get("until") and day.isoformat() > e["until"]:
+        return False
     if repeat == "w":
         return day.weekday() == first.weekday()
     if repeat == "y":
