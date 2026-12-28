@@ -218,6 +218,22 @@ button.ghost{background:#fff;border-color:#d5cfc2;color:#18202c}
 #personForm #name{margin-right:3%}
 .bd select{height:38px;margin:0 6px 0 0}
 
+/* Calendar links modal */
+#feedsBox{width:540px;margin-left:-270px}
+#feedName{width:34%;margin:0 2% 8px 0}
+#feedUrl{width:64%;margin:0 0 8px}
+.feed-hint{font-size:12px;color:#5d6675;margin:0 0 10px;line-height:1.35}
+#feedMsg{font-size:12px;font-weight:bold;margin:0 0 8px;color:#1f8f5f}
+#feedMsg.err{color:#b4232e}
+#feedMsg:empty{display:none}
+#feedList{max-height:220px;overflow:auto;-webkit-overflow-scrolling:touch;border-top:1px solid #efece4;padding-top:10px;margin-top:10px}
+.feed-row{background:#faf9f6;border:1px solid #e5e0d5;border-radius:10px;padding:8px 10px;margin-bottom:6px;overflow:hidden}
+.feed-row button.danger{float:right;height:30px;padding:0 10px;font-size:12px;margin-left:8px}
+.feed-info{overflow:hidden;word-wrap:break-word}
+.feed-name{font-size:14px;font-weight:bold;color:#18202c;line-height:1.3}
+.feed-host{font-size:11px;color:#646d7a;line-height:1.3}
+.feed-empty{text-align:center;color:#8c94a1;font-size:13px;padding:12px 0;margin:0}
+
 /* Status toast */
 #note{position:fixed;left:12px;bottom:12px;margin:0;background:#18202c;color:#fff;font-size:13px;font-weight:bold;border-radius:10px;padding:8px 14px;box-shadow:0 6px 20px rgba(15,23,42,.25);z-index:30}
 #note:empty{display:none}
@@ -259,8 +275,8 @@ button.ghost{background:#fff;border-color:#d5cfc2;color:#18202c}
   #hoursWrap{padding:8px}
   #hours{display:block;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
   #hours .hour{display:inline-block;width:48px;vertical-align:top}
-  #form,#eventBox,#todoBox,#personForm{left:2%;width:96%;margin-left:0}
-  #form #title,#form #place,#personForm input{width:100%;margin-right:0}
+  #form,#eventBox,#todoBox,#personForm,#feedsBox{left:2%;width:96%;margin-left:0}
+  #form #title,#form #place,#personForm input,#feedName,#feedUrl{width:100%;margin-right:0}
   input,select{font-size:16px}
 }
 </style>
@@ -378,6 +394,26 @@ button.ghost{background:#fff;border-color:#d5cfc2;color:#18202c}
   </div>
   <div class="mfoot">
     <button type="button" id="addPerson" class="primary">Add person</button><button type="button" id="closePerson" class="ghost">Cancel</button>
+  </div>
+</div>
+
+<div id="feedsBox" class="modal">
+  <div class="mhead">
+    <h2>Calendar links</h2>
+    <button type="button" class="mclose" id="feedsTopClose" aria-label="Close">&times;</button>
+  </div>
+  <div class="mbody">
+    <div class="frow">
+      <span class="field-label">Add iCal / .ics link (read-only)</span>
+      <input id="feedName" placeholder="Name (e.g. Google)" maxlength="30"><input id="feedUrl" type="url" placeholder="https://&hellip; or webcal://&hellip;" maxlength="2000">
+      <div class="feed-hint">Paste a private Google, Outlook, or iCloud .ics URL. Links are saved to feeds.json on the server and synced every 15 minutes.</div>
+      <div id="feedMsg"></div>
+      <button type="button" id="feedAdd" class="primary">Add &amp; sync</button>
+    </div>
+    <div id="feedList"></div>
+  </div>
+  <div class="mfoot">
+    <button type="button" id="feedSyncAll" class="ghost">Sync all</button><button type="button" id="feedsClose" class="ghost">Close</button>
   </div>
 </div>
 
@@ -514,6 +550,11 @@ function filterButtons(){
     fit();
   };
   box.appendChild(t);
+  var cf=el('button','av edit','Calendars');
+  cf.type='button';
+  cf.setAttribute('aria-label','Manage calendar links');
+  cf.onclick=openFeeds;
+  box.appendChild(cf);
 }
 function on(k){
   var d=date(k);
@@ -785,7 +826,104 @@ function closeAllModals(){
   if($('eventBox').style.display==='block')closeEvent();
   if($('todoBox').style.display==='block')closeTodos();
   if($('personForm').style.display==='block')closePerson();
+  if($('feedsBox').style.display==='block')closeFeeds();
 }
+function feedStatus(msg,isErr){
+  $('feedMsg').className=isErr?'err':'';
+  $('feedMsg').textContent=msg||'';
+}
+function drawFeeds(list){
+  var box=$('feedList');
+  box.innerHTML='';
+  if(!list||!list.length){
+    box.appendChild(el('p','feed-empty','No external calendars added yet.'));
+    return;
+  }
+  list.forEach(function(f){
+    var row=el('div','feed-row');
+    var del=el('button','danger','Remove');
+    del.type='button';
+    del.onclick=function(){
+      if(!confirm('Remove calendar "'+f.name+'"?'))return;
+      feedPost({op:'del',name:f.name},'Removing\u2026','Removed '+f.name+'.');
+    };
+    row.appendChild(del);
+    var info=el('div','feed-info');
+    info.appendChild(el('div','feed-name',f.name));
+    if(f.host)info.appendChild(el('div','feed-host',f.host));
+    row.appendChild(info);
+    box.appendChild(row);
+  });
+}
+function loadFeeds(){
+  var r=new XMLHttpRequest();
+  r.open('GET','/feeds?t='+Date.now());
+  r.timeout=8000;
+  r.onload=function(){
+    if(r.status!==200)return feedStatus('Could not load saved calendar links.',true);
+    var res=JSON.parse(r.responseText);
+    drawFeeds(res.feeds||[]);
+  };
+  r.onerror=r.ontimeout=function(){feedStatus('Can\u2019t reach the calendar computer.',true)};
+  r.send(null);
+}
+function feedPost(body,busyMsg,okMsg){
+  var addBtn=$('feedAdd'),syncBtn=$('feedSyncAll'),r=new XMLHttpRequest();
+  addBtn.disabled=syncBtn.disabled=true;
+  feedStatus(busyMsg,false);
+  r.open('POST','/feeds');
+  r.setRequestHeader('Content-Type','application/json');
+  r.timeout=90000;
+  r.onload=function(){
+    addBtn.disabled=syncBtn.disabled=false;
+    var res={};
+    try{res=JSON.parse(r.responseText)}catch(err){}
+    if(r.status!==200)return feedStatus(res.error||'Could not save calendar link.',true);
+    data=res.data;send.last='';render();hero();
+    drawFeeds(res.feeds||[]);
+    if(body.op==='add'){$('feedName').value='';$('feedUrl').value=''}
+    if(res.failed&&res.failed.length)feedStatus('Saved, but could not sync: '+res.failed.join(', '),true);
+    else feedStatus(okMsg,false);
+  };
+  r.onerror=r.ontimeout=function(){
+    addBtn.disabled=syncBtn.disabled=false;
+    feedStatus('Can\u2019t reach the calendar computer.',true);
+  };
+  r.send(JSON.stringify(body));
+}
+function openFeeds(){
+  closeEvent();
+  feedStatus('',false);
+  showModal('feedsBox');
+  loadFeeds();
+}
+function closeFeeds(){
+  $('feedsBox').style.display=$('shade').style.display='none';
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+}
+$('feedsClose').onclick=$('feedsTopClose').onclick=closeFeeds;
+$('feedAdd').onclick=function(){
+  var name=$('feedName').value.trim(),url=$('feedUrl').value.trim();
+  if(!name){feedStatus('Enter a name for this calendar.',true);return $('feedName').focus()}
+  if(!url){feedStatus('Paste an iCal / .ics calendar link.',true);return $('feedUrl').focus()}
+  feedPost({op:'add',name:name,url:url},'Saving & syncing\u2026','Calendar added and synced.');
+};
+$('feedSyncAll').onclick=function(){
+  var btn=$('feedSyncAll'),r=new XMLHttpRequest();
+  btn.disabled=true;feedStatus('Syncing calendars\u2026',false);
+  r.open('POST','/sync');r.setRequestHeader('Content-Type','application/json');
+  r.timeout=90000;
+  r.onload=function(){
+    btn.disabled=false;
+    if(r.status!==200)return feedStatus('Sync failed.',true);
+    var res=JSON.parse(r.responseText);
+    data=res.data;send.last='';render();hero();
+    if(res.failed&&res.failed.length)feedStatus('Could not sync: '+res.failed.join(', '),true);
+    else feedStatus('All calendars synced.',false);
+  };
+  r.onerror=r.ontimeout=function(){btn.disabled=false;feedStatus('Can\u2019t reach the calendar computer.',true)};
+  r.send('{}');
+};
 $('shade').onclick=closeAllModals;
 document.addEventListener('keydown',function(e){if(e.keyCode===27)closeAllModals()},false);
 var editing=null;

@@ -34,17 +34,45 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/data":
             with LOCK:
                 self.send(json.dumps(feeds.merge(load())).encode())
+        elif path == "/feeds":
+            self.send(json.dumps({"feeds": feeds.list_feeds()}).encode())
         else:
             self.send_error(404)
 
     def do_POST(self):
         # Requiring JSON stops other websites from silently posting here
-        if self.path == "/sync" and self.headers.get("Content-Type", "").startswith("application/json"):
+        if not self.headers.get("Content-Type", "").startswith("application/json"):
+            return self.send_error(400)
+        if self.path == "/sync":
             failed = feeds.sync()
             with LOCK:
                 data = feeds.merge(load())
             return self.send(json.dumps({"failed": failed, "data": data}).encode())
-        if self.path != "/data" or not self.headers.get("Content-Type", "").startswith("application/json"):
+        if self.path == "/feeds":
+            try:
+                size = int(self.headers["Content-Length"])
+                if size > 10000:
+                    raise ValueError("Request too large")
+                req = json.loads(self.rfile.read(size))
+                op = req.get("op")
+                if op == "add":
+                    feeds.add_feed(req.get("name", ""), req.get("url", ""))
+                elif op == "del":
+                    feeds.remove_feed(req.get("name", ""))
+                else:
+                    raise ValueError("Unknown operation")
+                failed = feeds.sync()
+                with LOCK:
+                    data = feeds.merge(load())
+                return self.send(json.dumps({"feeds": feeds.list_feeds(), "failed": failed, "data": data}).encode())
+            except (ValueError, KeyError, TypeError) as err:
+                body = json.dumps({"error": str(err) or "Invalid request"}).encode()
+                self.send_response(400)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                return self.wfile.write(body)
+        if self.path != "/data":
             return self.send_error(400)
         try:
             size = int(self.headers["Content-Length"])

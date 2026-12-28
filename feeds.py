@@ -1,12 +1,79 @@
 """Reads Google / Outlook iCal links listed in feeds.json."""
-import json, os, threading, time, urllib.request
+import json, os, threading, time, urllib.parse, urllib.request
 from datetime import date, datetime, timedelta
 import icalendar, recurring_ical_events
 import weather
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+FEEDS_FILE = os.path.join(HERE, "feeds.json")
 COLORS = ["#4a5fc1", "#a3476b", "#6b7f1e", "#8c5a3c"]
 current = {}  # feed id -> (member, events); keeps last good copy
+FILE_LOCK = threading.Lock()
+
+def normalize_url(url):
+    url = str(url or "").strip()
+    if url.lower().startswith("webcal://"):
+        url = "https://" + url[9:]
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError("URL must start with http://, https://, or webcal://")
+    return url
+
+def load_feeds():
+    if not os.path.exists(FEEDS_FILE):
+        return []
+    with open(FEEDS_FILE, encoding="utf-8") as f:
+        data = json.load(f)
+    return data if isinstance(data, list) else []
+
+def save_feeds(feeds):
+    tmp = FEEDS_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(feeds, f, indent=2)
+    os.replace(tmp, FEEDS_FILE)
+
+def list_feeds():
+    """Return feed names and hosts without exposing private .ics URLs."""
+    with FILE_LOCK:
+        try:
+            feeds = load_feeds()
+        except (OSError, ValueError):
+            return []
+    out = []
+    for f in feeds:
+        if not isinstance(f, dict):
+            continue
+        url = str(f.get("url", ""))
+        host = urllib.parse.urlparse(url).netloc if url else ""
+        out.append({"name": str(f.get("name", "")), "host": host})
+    return out
+
+def add_feed(name, url):
+    name = str(name or "").strip()
+    if not name:
+        raise ValueError("Calendar name is required")
+    url = normalize_url(url)
+    with FILE_LOCK:
+        feeds = load_feeds()
+        updated = False
+        for f in feeds:
+            if isinstance(f, dict) and str(f.get("name", "")).strip().lower() == name.lower():
+                f["name"] = name
+                f["url"] = url
+                updated = True
+                break
+        if not updated:
+            feeds.append({"name": name, "url": url})
+        save_feeds(feeds)
+
+def remove_feed(name):
+    target = str(name or "").strip().lower()
+    if not target:
+        raise ValueError("Calendar name is required")
+    with FILE_LOCK:
+        feeds = load_feeds()
+        kept = [f for f in feeds if not (isinstance(f, dict) and str(f.get("name", "")).strip().lower() == target)]
+        save_feeds(kept)
 
 def read(fid, url):
     with urllib.request.urlopen(url, timeout=30) as r:
@@ -49,16 +116,22 @@ def sync():
     failed = []
     with SYNC_LOCK:
         try:
-            with open(os.path.join(HERE, "feeds.json"), encoding="utf-8") as f:
-                feeds = json.load(f)
+            with FILE_LOCK:
+                feeds = load_feeds()
+            active = set()
             for i, feed in enumerate(feeds):
                 fid = "feed%d" % i
+                active.add(fid)
                 try:
+                    url = normalize_url(feed["url"])
                     member = {"name": feed["name"], "color": COLORS[i % len(COLORS)], "external": True}
-                    current[fid] = (member, read(fid, feed["url"]))
+                    current[fid] = (member, read(fid, url))
                 except Exception as err:  # don't print the private link
                     failed.append(str(feed.get("name")))
                     print("Could not read %s: %s" % (feed.get("name"), type(err).__name__), flush=True)
+            for fid in list(current.keys()):
+                if fid not in active:
+                    current.pop(fid, None)
         except (OSError, ValueError) as err:
             failed.append("feeds.json")
             print("feeds.json:", type(err).__name__, flush=True)
